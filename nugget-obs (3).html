@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nugget para OBS</title>
+<style>
+nugget-mascota {
+  --color: #e8961f;
+  --ancho: 96px;   /* tamaño del avatar */
+  display: inline-block; position: relative;
+  width: var(--ancho); aspect-ratio: 1;
+  user-select: none; font-family: ui-monospace, monospace;
+}
+svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cuerpo { cursor: grab; touch-action: none; outline: none; }
+.cuerpo:focus-visible .rebozado { stroke: #7a4a0c; }
+nugget-mascota[data-estado="susto"] .cuerpo { cursor: grabbing; }
+.rebozado { fill: var(--color); stroke: var(--color); stroke-width: 4; stroke-linejoin: round; }
+.gesto { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.gesto, .susto, .zzz { opacity: 0; }
+nugget-mascota[data-estado="feliz"] .felices,
+nugget-mascota[data-estado="triste"] .tristes,
+nugget-mascota[data-estado="mareado"] .mareado,
+nugget-mascota[data-estado="susto"] .susto,
+nugget-mascota[data-estado="dormido"] .dormidos,
+nugget-mascota[data-estado="dormido"] .zzz { opacity: 1; }
+nugget-mascota[data-estado="dormido"] .abiertos,
+nugget-mascota[data-estado="feliz"] .abiertos,
+nugget-mascota[data-estado="triste"] .abiertos,
+nugget-mascota[data-estado="mareado"] .abiertos,
+nugget-mascota[data-estado="susto"] .abiertos { opacity: 0; }
+.migas circle { fill: var(--color); }
+.zzz text { fill: var(--color); font-size: 15px; font-weight: bold; animation: flotar 2.4s ease-out infinite both; }
+.zzz text:nth-child(2) { animation-delay: .8s; }
+.zzz text:nth-child(3) { animation-delay: 1.6s; }
+@keyframes flotar { 0% { opacity: 0; transform: translate(0, 8px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(12px, -18px); } }
+@media (prefers-reduced-motion: reduce) { .zzz text { animation: none; } }
+
+/* --- actividades: data-actividad="musica" | "anime" --- */
+.cascos, .tele, .resplandor, .notas, .brillo { opacity: 0; pointer-events: none; }
+.cascos, .tele { fill: #33303a; transition: opacity .2s, transform .4s cubic-bezier(.3, 1.7, .5, 1); }
+.cascos { transform: translateY(-18px); }
+.tele { transform: translateY(18px); }
+.diadema { fill: none; stroke: #33303a; stroke-width: 7; stroke-linecap: round; }
+.almohadilla, .panel { fill: #4b4756; }
+.antena { stroke: #33303a; stroke-width: 3; stroke-linecap: round; }
+.rejilla { stroke: #6a6577; stroke-width: 2.5; stroke-linecap: round; }
+.tornillos { fill: #6a6577; }
+.cable { fill: none; stroke: #33303a; stroke-width: 3; stroke-linecap: round; }
+.brillo circle { fill: #fff; }
+.brillo path { fill: var(--color); }
+nugget-mascota[data-estado="brillo"] .brillo { opacity: 1; }
+nugget-mascota[data-estado="brillo"] .abiertos { opacity: 0; }
+nugget-mascota[data-actividad="musica"] .cascos,
+nugget-mascota[data-actividad="musica"] .notas,
+nugget-mascota[data-actividad="anime"] .tele { opacity: 1; transform: none; }
+nugget-mascota[data-actividad="anime"] .resplandor { opacity: .75; }
+.luz { stop-color: #9fe8ff; animation: luz 2.7s steps(1) infinite; }
+.nota { fill: var(--color); stroke: var(--color); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; animation: flotar 2.4s ease-out infinite both; }
+.notas > g:nth-child(2) .nota { animation-delay: .8s; }
+.notas > g:nth-child(3) .nota { animation-delay: 1.6s; }
+@keyframes luz { 0% { stop-color: #9fe8ff; } 22% { stop-color: #fff6a8; } 41% { stop-color: #ffb8dc; } 63% { stop-color: #ffffff; } 80% { stop-color: #b9c2ff; } }
+@media (prefers-reduced-motion: reduce) { .luz, .nota { animation: none; } .cascos, .tele { transition: none; } }
+
+/* --- en la cama: al quedarse dormido o con data-actividad="cama" --- */
+.cama { opacity: 0; pointer-events: none; transform: translateY(16px); transition: opacity .35s, transform .5s cubic-bezier(.3, 1.4, .5, 1); }
+nugget-mascota[data-cama] .cama { opacity: 1; transform: none; }
+nugget-mascota[data-cama] .sombra { opacity: 0; }
+nugget-mascota[data-cama] .zzz { transform: translate(9px, -10px); }
+nugget-mascota[data-cama] .cuerpo { cursor: pointer; }
+.cabecero { fill: #8a5a34; }
+.almohada { fill: #fff; stroke: #e2ddd5; stroke-width: 2; }
+.colcha { fill: #5b6fc4; }
+.embozo { fill: #e8ecff; }
+.somier { fill: #6f4526; }
+@media (prefers-reduced-motion: reduce) { .cama { transition: none; } }
+
+/* --- versión OBS --- */
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+body { display: grid; place-items: center; }
+body.verde { background: #00ff00; }
+body.verde .sombra { display: none; }
+nugget-mascota { --ancho: 62vmin; pointer-events: none; }
+#panel { position: fixed; top: 8px; left: 8px; padding: 10px 12px; border-radius: 10px; background: #fffffff2; color: #222;
+         font: 12px/1.7 system-ui, sans-serif; box-shadow: 0 2px 10px #0003; }
+#panel[hidden] { display: none; }
+#panel label { display: flex; gap: 8px; justify-content: space-between; }
+#medidor { position: relative; height: 9px; margin: 4px 0; background: #ddd; }
+#medidor i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #333; }
+#medidor #marca-grito { background: #d33; }
+#micro { max-width: 190px; }
+#barra { height: 100%; width: 0; background: #e8961f; }
+#panel .reacciones label { justify-content: flex-start; }
+</style>
+</head>
+<body>
+<nugget-mascota>
+  <svg viewBox="4 1.5 112 112">
+    <defs><clipPath id="nugget-recorte"><path d="M111.8 56.9 C111.9 59.6 111.9 62.3 111.8 65.1 C111.6 67.8 111.5 70.7 110.9 73.5 C110.3 76.2 109.3 78.7 108.3 81.4 C107.3 84.1 106.4 87.1 104.9 89.6 C103.4 92.1 101.3 94.2 99.3 96.3 C97.3 98.4 95.1 100.6 92.6 102.1 C90.1 103.6 87.1 104.1 84.4 105.1 C81.8 106.2 79.4 107.8 76.7 108.4 C74.0 108.9 70.9 108.7 68.1 108.6 C65.3 108.4 62.5 108.1 59.9 107.5 C57.3 106.9 54.9 105.6 52.4 104.9 C49.8 104.3 47.3 104.4 44.8 103.6 C42.4 102.9 40.0 101.5 37.7 100.4 C35.4 99.3 33.1 98.2 30.8 96.9 C28.5 95.7 25.9 94.6 23.9 92.9 C22.0 91.1 20.5 88.8 19.0 86.6 C17.5 84.4 16.3 82.0 15.1 79.7 C13.9 77.4 12.8 75.1 11.9 72.6 C11.0 70.1 10.2 67.5 9.7 64.9 C9.3 62.2 9.3 59.6 9.1 56.9 C8.8 54.2 8.3 51.5 8.2 48.7 C8.1 45.9 8.5 43.3 8.6 40.3 C8.8 37.3 8.8 34.2 8.9 30.8 C8.9 27.4 8.3 23.3 9.1 19.9 C9.8 16.4 11.1 12.7 13.4 10.4 C15.7 8.1 19.5 6.9 22.9 6.1 C26.2 5.2 30.2 5.3 33.6 5.2 C37.0 5.2 40.2 5.3 43.3 5.9 C46.4 6.4 49.4 7.9 52.1 8.7 C54.9 9.4 57.3 10.0 59.9 10.2 C62.4 10.3 64.9 9.6 67.4 9.7 C69.9 9.8 72.5 10.3 75.0 10.8 C77.5 11.3 80.0 11.8 82.5 12.5 C85.0 13.3 87.7 14.1 90.0 15.3 C92.4 16.6 94.7 18.3 96.7 20.1 C98.8 21.9 100.7 23.9 102.3 26.1 C103.9 28.3 105.1 30.9 106.2 33.4 C107.3 35.9 108.0 38.4 108.8 41.0 C109.6 43.5 110.4 46.1 110.9 48.7 C111.4 51.4 111.6 54.2 111.8 56.9Z"/></clipPath>
+      <radialGradient id="nugget-luz"><stop class="luz" offset=".35"/><stop class="luz" offset="1" stop-opacity="0"/></radialGradient></defs>
+    <ellipse class="sombra" cx="60" cy="110" rx="34" ry="3.5" fill="#000" opacity=".12"/>
+    <g class="cama">
+      <rect class="cabecero" x="-2" y="20" width="124" height="94" rx="20"/>
+      <rect class="almohada" x="7" y="42" width="106" height="48" rx="21"/>
+    </g>
+    <g class="cuerpo" tabindex="0" role="button" aria-label="Mascota nugget: pulsa para que salte">
+      <path class="rebozado" d="M111.8 56.9 C111.9 59.6 111.9 62.3 111.8 65.1 C111.6 67.8 111.5 70.7 110.9 73.5 C110.3 76.2 109.3 78.7 108.3 81.4 C107.3 84.1 106.4 87.1 104.9 89.6 C103.4 92.1 101.3 94.2 99.3 96.3 C97.3 98.4 95.1 100.6 92.6 102.1 C90.1 103.6 87.1 104.1 84.4 105.1 C81.8 106.2 79.4 107.8 76.7 108.4 C74.0 108.9 70.9 108.7 68.1 108.6 C65.3 108.4 62.5 108.1 59.9 107.5 C57.3 106.9 54.9 105.6 52.4 104.9 C49.8 104.3 47.3 104.4 44.8 103.6 C42.4 102.9 40.0 101.5 37.7 100.4 C35.4 99.3 33.1 98.2 30.8 96.9 C28.5 95.7 25.9 94.6 23.9 92.9 C22.0 91.1 20.5 88.8 19.0 86.6 C17.5 84.4 16.3 82.0 15.1 79.7 C13.9 77.4 12.8 75.1 11.9 72.6 C11.0 70.1 10.2 67.5 9.7 64.9 C9.3 62.2 9.3 59.6 9.1 56.9 C8.8 54.2 8.3 51.5 8.2 48.7 C8.1 45.9 8.5 43.3 8.6 40.3 C8.8 37.3 8.8 34.2 8.9 30.8 C8.9 27.4 8.3 23.3 9.1 19.9 C9.8 16.4 11.1 12.7 13.4 10.4 C15.7 8.1 19.5 6.9 22.9 6.1 C26.2 5.2 30.2 5.3 33.6 5.2 C37.0 5.2 40.2 5.3 43.3 5.9 C46.4 6.4 49.4 7.9 52.1 8.7 C54.9 9.4 57.3 10.0 59.9 10.2 C62.4 10.3 64.9 9.6 67.4 9.7 C69.9 9.8 72.5 10.3 75.0 10.8 C77.5 11.3 80.0 11.8 82.5 12.5 C85.0 13.3 87.7 14.1 90.0 15.3 C92.4 16.6 94.7 18.3 96.7 20.1 C98.8 21.9 100.7 23.9 102.3 26.1 C103.9 28.3 105.1 30.9 106.2 33.4 C107.3 35.9 108.0 38.4 108.8 41.0 C109.6 43.5 110.4 46.1 110.9 48.7 C111.4 51.4 111.6 54.2 111.8 56.9Z"/>
+      <g clip-path="url(#nugget-recorte)"><g class="resplandor"><ellipse cx="62" cy="80" rx="58" ry="42" fill="url(#nugget-luz)"/></g></g>
+      <g class="cara">
+        <g class="abiertos" fill="#fff">
+          <rect class="ojo" x="44" y="41" width="11" height="29" rx="5.5"/>
+          <rect class="ojo" x="69" y="41" width="11" height="29" rx="5.5"/>
+        </g>
+        <g class="gesto felices"><path d="M42 60 L49.5 50 L57 60"/><path d="M67 60 L74.5 50 L82 60"/></g>
+        <g class="gesto tristes"><path d="M43 60 L56 53"/><path d="M68 53 L81 60"/></g>
+        <g class="gesto mareado"><path d="M43 49 L56 62 M56 49 L43 62"/><path d="M68 49 L81 62 M81 49 L68 62"/></g>
+        <g class="gesto dormidos"><path d="M43 56 H56"/><path d="M68 56 H81"/></g>
+        <g class="susto" fill="#fff"><circle cx="49.5" cy="54" r="9"/><circle cx="74.5" cy="54" r="9"/></g>
+        <g class="brillo">
+          <circle cx="49.5" cy="54" r="10"/><circle cx="74.5" cy="54" r="10"/>
+          <path d="M49.5 47Q49.5 54 56.5 54Q49.5 54 49.5 61Q49.5 54 42.5 54Q49.5 54 49.5 47Z"/>
+          <path d="M74.5 47Q74.5 54 81.5 54Q74.5 54 74.5 61Q74.5 54 67.5 54Q74.5 54 74.5 47Z"/>
+        </g>
+      </g>
+      <g class="cascos">
+        <path class="diadema" d="M11 52 C6 -17 117 -17 112 53"/>
+        <rect x="1" y="41" width="19" height="35" rx="9"/><rect x="103" y="42" width="19" height="35" rx="9"/>
+        <rect class="almohadilla" x="15" y="47" width="6" height="23" rx="3"/><rect class="almohadilla" x="102" y="48" width="6" height="23" rx="3"/>
+      </g>
+    </g>
+    <g class="cama">
+      <g class="manta">
+        <rect class="colcha" x="1" y="81" width="118" height="34" rx="9"/>
+        <rect class="embozo" x="-1" y="80" width="122" height="11" rx="5.5"/>
+      </g>
+      <rect class="somier" x="-5" y="108" width="130" height="10" rx="4"/>
+      <rect class="somier" x="0" y="116" width="9" height="7" rx="2"/><rect class="somier" x="111" y="116" width="9" height="7" rx="2"/>
+    </g>
+    <g class="tele">
+      <path class="antena" d="M94 76 L99 54 M94 76 L116 62"/>
+      <circle cx="99" cy="54" r="2.8"/><circle cx="116" cy="62" r="2.8"/><circle cx="94" cy="76" r="4.5"/>
+      <path class="cable" d="M98 104 C112 104 106 115 120 114"/>
+      <rect x="31" y="109" width="10" height="6" rx="2"/><rect x="83" y="109" width="10" height="6" rx="2"/>
+      <rect x="22" y="76" width="80" height="36" rx="8"/>
+      <rect class="panel" x="37" y="83" width="50" height="22" rx="4"/>
+      <path class="rejilla" d="M46 89 H78 M46 94 H78 M46 99 H78"/>
+      <g class="tornillos"><circle cx="29" cy="83" r="1.7"/><circle cx="95" cy="83" r="1.7"/><circle cx="29" cy="105" r="1.7"/><circle cx="95" cy="105" r="1.7"/></g>
+    </g>
+    <g class="notas">
+      <g transform="translate(-10 20)"><g class="nota"><ellipse cx="4.5" cy="13" rx="5" ry="3.8"/><path d="M8.5 13 V0 L15 4"/></g></g>
+      <g transform="translate(120 16)"><g class="nota"><ellipse cx="4.5" cy="13" rx="5" ry="3.8"/><path d="M8.5 13 V0 L15 4"/></g></g>
+      <g transform="translate(124 62)"><g class="nota"><ellipse cx="4.5" cy="13" rx="5" ry="3.8"/><path d="M8.5 13 V0 L15 4"/></g></g>
+    </g>
+    <g class="migas"><circle/><circle/><circle/><circle/><circle/><circle/><circle/><circle/><circle/><circle/><circle/><circle/></g>
+    <g class="zzz"><text x="108" y="24">z</text><text x="108" y="24">z</text><text x="108" y="24">z</text></g>
+  </svg>
+</nugget-mascota>
+<div id="panel">
+  <div id="estado">Pidiendo el micro…</div>
+  <label>Micro <select id="micro"></select></label>
+  <div id="medidor"><div id="barra"></div><i id="marca-voz"></i><i id="marca-grito"></i></div>
+  <button id="calibrar">Calibrar mi voz</button> <button id="activar" hidden>Activar micro</button>
+  <label>Umbral de voz <input id="umbral" type="range" min="-70" max="-15" step="1"></label>
+  <label>Umbral de grito <input id="grito" type="range" min="-35" max="0" step="1"></label>
+  <div class="reacciones">
+    <label><input type="checkbox" id="r-grito"> Grito: susto</label>
+    <label><input type="checkbox" id="r-palmada"> Palmada: salto</label>
+    <label><input type="checkbox" id="r-monologo"> 12 s hablando: mareo</label>
+    <label><input type="checkbox" id="r-sueno"> 1 min callado: cama</label>
+  </div>
+  <div id="ultimo">Última reacción: ninguna</div>
+  <div>1 normal · 2 feliz · 3 triste · 4 mareado · 5 sorpresa<br>6 música · 7 anime · 8 cama · J salto<br>G fondo verde · H ocultar este panel</div>
+</div>
+<script>
+class NuggetMascota extends HTMLElement {
+  connectedCallback() {
+    const raiz = this;
+    const uno = s => raiz.querySelector(s);
+    const cuerpo = uno('.cuerpo'), cara = uno('.cara'), sombra = uno('.sombra'), manta = uno('.manta');
+    const ojos = raiz.querySelectorAll('.ojo');
+    const calma = false;
+    this.fin = new AbortController();
+    const escucha = (donde, tipo, fn) => donde.addEventListener(tipo, fn, { signal: this.fin.signal, passive: true });
+    const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
+    const azar = (a, b) => a + Math.random() * (b - a);
+
+    // muelle: cada valor persigue su meta con un pequeño rebote
+    const muelle = (k, freno) => ({ x: 0, v: 0, meta: 0,
+      paso() { this.v = (this.v + (this.meta - this.x) * k) * freno; return (this.x += this.v); } });
+    const mx = muelle(.08, .75), my = muelle(.08, .75); // mirada
+    const gelatina = muelle(.18, .84);                  // aplastar y estirar
+    const giro = muelle(.08, .8);
+    const tx = muelle(.14, .8), ty = muelle(.14, .8);   // tirón elástico: siempre vuelve
+
+    const sube = muelle(.1, .75);   // la cara sube para asomar sobre la tele
+    const talla = muelle(.1, .72);   // en la cama se encoge para caber
+    talla.x = talla.meta = 1;
+    let agarre = null, antesActividad = '', sustoHasta = 0, fuerza = 0;
+    let reloj = 0, ultimo = 0, salto = -1, parpadeo = -1, proximo = 2000;
+    let mareoHasta = 0, felizHasta = 0, encima = false, fuera = false;
+    let gesto = 3500, vistazoHasta = 0, clics = [], scrollAntes = scrollY;
+
+    const escala = () => raiz.offsetWidth / 112;
+
+    // migas que saltan en golpes y clics
+    const migas = [...raiz.querySelectorAll('.migas circle')].map(el => ({ el, vida: 0 }));
+    const soltarMigas = (cuantas, cx, cy) => {
+      if (calma) return;
+      migas.filter(m => m.vida <= 0).slice(0, cuantas).forEach(m => Object.assign(m, {
+        x: cx + azar(-25, 25), y: cy, vx: azar(-2.5, 2.5), vy: azar(-4, -1), r: azar(1.5, 3.5), vida: 1 }));
+    };
+
+    const despertar = () => {
+      if (!raiz.dataset.actividad && reloj - ultimo > 60000) gelatina.v -= .06;
+      ultimo = reloj;
+      gesto = reloj + azar(3000, 6000);
+    };
+
+    const saltar = () => {
+      despertar();
+      if (calma || salto >= 0) return;
+      salto = reloj;
+    };
+
+    const tocar = () => {
+      if (raiz.hasAttribute('data-cama')) { gelatina.v += .03; return; }   // solo se remueve
+      clics = clics.filter(t => reloj - t < 2000).concat(reloj);
+      if (clics.length >= 5) { mareoHasta = reloj + 2200; clics = []; gelatina.v += .08; }
+      soltarMigas(3, 60, 60);
+      saltar();
+    };
+
+    // --- un paso de simulación (60 por segundo en cualquier pantalla) ---
+    const paso = () => {
+      reloj += 1000 / 60;
+
+      giro.meta = agarre?.movido ? tx.meta * .6 : 0;
+      giro.paso(); tx.paso(); ty.paso();
+
+      // gestos cuando nadie le hace caso
+      const dormido = reloj - ultimo > 60000;
+      if (!calma && !dormido && !agarre && !raiz.dataset.actividad && !raiz.dataset.gesto && !raiz.voz && reloj > gesto) {
+        const cual = (Math.random() < .7 ? 0 : 2);
+        if (cual === 0) { mx.meta = azar(-9, 9); my.meta = azar(-4, 4); vistazoHasta = reloj + 1100; }
+        if (cual === 2) { giro.v += 3.5; gelatina.v += .03; }
+        gesto = reloj + azar(3000, 6000);
+      }
+      if (vistazoHasta && reloj > vistazoHasta) { mx.meta = my.meta = 0; vistazoHasta = 0; }
+
+      sube.meta = raiz.dataset.actividad === 'anime' ? -11 : 0;
+      talla.meta = raiz.hasAttribute('data-cama') ? .78 : 1;
+      gelatina.paso(); mx.paso(); my.paso(); sube.paso(); talla.paso();
+      for (const m of migas) {
+        if (m.vida <= 0) continue;
+        m.vy += .25; m.x += m.vx; m.y += m.vy; m.vida -= .022;
+        if (m.y > 108) { m.y = 108; m.vy *= -.4; m.vx *= .8; }
+      }
+    };
+
+    // --- dibujo ---
+    const pintar = () => {
+      // al cambiar de actividad se despierta y da un respingo
+      const actividad = raiz.dataset.actividad || '';
+      if (actividad !== antesActividad) { antesActividad = actividad; ultimo = reloj; gelatina.v += .05; }
+      const dormido = actividad === 'cama' || (!actividad && !raiz.dataset.gesto && !raiz.hasAttribute('data-sin-sueno') && reloj - ultimo > 60000);
+      raiz.toggleAttribute('data-cama', dormido);
+      if (dormido) salto = -1;
+      const ritmo = actividad === 'musica' && !calma && !agarre ? (reloj * Math.PI) / 560 : null;
+
+      // salto: se agacha, sube estirado y cae
+      let alto = 0, extra = 0;
+      if (salto >= 0) {
+        const p = (reloj - salto) / 650;
+        if (p < .2) extra = .18 * Math.sin((p / .2) * Math.PI / 2);
+        else if (p < .88) {
+          const a = (p - .2) / .68;
+          alto = -18 * 4 * a * (1 - a);
+          extra = -.12 * Math.abs(1 - 2 * a);
+        } else { salto = -1; gelatina.x = .2; gelatina.v = 0; soltarMigas(4, 60, 104); }
+      }
+      // la voz lo sacude (y un grito, mucho más)
+      fuerza = fuerza * .5 + (raiz.voz || 0) * .5;
+      const agitar = dormido ? 0 : reloj < sustoHasta ? 1.8 : fuerza > .03 ? .5 + fuerza * .5 : 0;
+      const lado = Math.sin(reloj / 38) * 1.5 * agitar;
+      const ladeo = Math.sin(reloj / 38 + 1.4) * 1.8 * agitar;
+      extra -= fuerza * .02;
+
+      // el tirón lo estira hacia arriba o lo aplasta hacia abajo
+      extra += Math.max(-.14, Math.min(.14, ty.x * .007));
+
+      if (ritmo !== null) extra += .05 * Math.abs(Math.cos(ritmo)) ** 4;   // golpe de ritmo
+      const respiro = calma ? 0 : Math.sin(reloj / (dormido ? 900 : 500)) * (dormido ? .035 : .015);
+      const s = gelatina.x + extra + respiro;
+      const inclina = calma || agarre || dormido || actividad === 'anime' ? 0
+        : ritmo !== null ? Math.sin(ritmo) * 7 : mx.x * .6;
+
+      cuerpo.setAttribute('transform',
+        `translate(${60 + lado} ${108 + alto}) rotate(${inclina + ladeo}) scale(${(1 + s) * talla.x} ${(1 - s) * talla.x}) translate(-60 -108) rotate(${giro.x} 60 57)`);
+      const mirarTele = actividad === 'anime' && !encima;
+      cara.setAttribute('transform', dormido ? 'translate(0 0)'
+        : `translate(${mirarTele ? 0 : mx.x} ${(mirarTele ? 2 : my.x) + sube.x})`);
+      manta.setAttribute('transform', `translate(0 ${-respiro * 45})`);   // sube y baja al respirar
+
+      // la sombra se queda en el suelo y encoge con la altura
+      const altura = Math.max(0, -(alto + ty.x * .5));
+      sombra.setAttribute('transform',
+        `translate(${60 + lado} 110) scale(${Math.max(.5, 1 - altura / 60)}) translate(-60 -110)`);
+
+      const estado = reloj < mareoHasta ? 'mareado'
+        : agarre?.movido || reloj < sustoHasta ? 'susto'
+        : raiz.dataset.gesto ? raiz.dataset.gesto
+        : dormido ? 'dormido'
+        : fuera && !actividad ? 'triste'
+        : encima || reloj < felizHasta ? 'feliz'
+        : actividad === 'musica' && reloj % 8000 > 3500 ? 'feliz'
+        : actividad === 'anime' && reloj % 7000 > 4800 ? 'brillo'
+        : 'normal';
+      if (raiz.dataset.estado !== estado) raiz.dataset.estado = estado;
+
+      // parpadeo al azar, a veces doble
+      if (reloj > proximo && parpadeo < 0) parpadeo = reloj;
+      let abierto = 1;
+      if (parpadeo >= 0) {
+        const p = (reloj - parpadeo) / 160;
+        if (p < 1) abierto = Math.max(.25, Math.abs(1 - 2 * p));
+        else { parpadeo = -1; proximo = reloj + (Math.random() < .2 ? 120 : azar(1800, 5300)); }
+      }
+      ojos.forEach(o => o.setAttribute('transform', `translate(0 ${55.5 * (1 - abierto)}) scale(1 ${abierto})`));
+
+      for (const m of migas) {
+        m.el.setAttribute('r', m.vida > 0 ? m.r : 0);
+        if (m.vida > 0) {
+          m.el.setAttribute('cx', m.x); m.el.setAttribute('cy', m.y);
+          m.el.setAttribute('opacity', Math.min(1, m.vida * 2));
+        }
+      }
+    };
+
+    // lo que puede pedir el micro, las teclas y las escenas
+    raiz.api = {
+      despertar, saltar,
+      susto: ms => { sustoHasta = reloj + ms; gelatina.v += .05; soltarMigas(5, 60, 60); despertar(); },
+      feliz: ms => { felizHasta = reloj + ms; despertar(); },
+      mareo: ms => { mareoHasta = reloj + ms; gelatina.v += .08; despertar(); },
+    };
+
+    // entrada: aparece con un rebote
+    if (!calma) gelatina.x = .25;
+
+    let antes = null, resto = 0;
+    const cuadro = t => {
+      resto += Math.min(100, antes === null ? 0 : t - antes);
+      antes = t;
+      while (resto >= 1000 / 60) { paso(); resto -= 1000 / 60; }
+      pintar();
+      this.cuadroId = requestAnimationFrame(cuadro);
+    };
+    pintar();
+    this.cuadroId = requestAnimationFrame(cuadro);
+  }
+
+  disconnectedCallback() {
+    this.fin?.abort();
+    cancelAnimationFrame(this.cuadroId);
+  }
+}
+if (!customElements.get('nugget-mascota')) customElements.define('nugget-mascota', NuggetMascota);
+</script>
+<script>
+(() => {
+  const n = document.querySelector('nugget-mascota');
+  const $ = id => document.getElementById(id);
+  const leer = (k, d) => { try { const v = localStorage.getItem('nugget-' + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
+  const guardar = (k, v) => { try { localStorage.setItem('nugget-' + k, JSON.stringify(v)); } catch {} };
+
+  const GESTOS = ['feliz', 'triste', 'mareado', 'susto', 'brillo'];
+  const ACTIVIDADES = ['musica', 'anime', 'cama'];
+  const TECLAS = { 1: 'normal', 2: 'feliz', 3: 'triste', 4: 'mareado', 5: 'susto', 6: 'musica', 7: 'anime', 8: 'cama' };
+
+  function poner(nombre) {
+    delete n.dataset.gesto;
+    n.dataset.actividad = ACTIVIDADES.includes(nombre) ? nombre : '';
+    if (GESTOS.includes(nombre)) n.dataset.gesto = nombre;
+    n.api.despertar();
+  }
+
+  // --- teclas (con la ventana activa, o desde "Interactuar" en OBS) ---
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (TECLAS[k]) {
+      // pulsar la misma tecla otra vez vuelve a normal
+      const nombre = TECLAS[k];
+      poner(n.dataset.gesto === nombre || n.dataset.actividad === nombre ? 'normal' : nombre);
+    }
+    if (k === 'j') n.api.saltar();
+    if (k === 'g') { document.body.classList.toggle('verde'); guardar('verde', document.body.classList.contains('verde')); }
+    if (k === 'h') $('panel').hidden = !$('panel').hidden;
+  });
+
+  // --- escenas de OBS: la palabra en el nombre de la escena elige la reacción ---
+  const ESCENAS = { musica: 'musica', anime: 'anime', dormir: 'cama', cama: 'cama', feliz: 'feliz',
+                    triste: 'triste', mareado: 'mareado', sorpresa: 'susto' };
+  addEventListener('obsSceneChanged', e => {
+    const nombre = e.detail.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    // palabra entera, para que "Cámara" no cuente como "cama"
+    const palabra = Object.keys(ESCENAS).find(p => new RegExp(`\\b${p}\\b`).test(nombre));
+    poner(palabra ? ESCENAS[palabra] : 'normal');
+  });
+
+  // --- micrófono (niveles en decibelios: 0 es el máximo) ---
+  let umbral = leer('voz-db', -45), grito = leer('grito-db', -12);
+  let ctx, flujo, analizador, datos, recogiendo = null, calibrando = '', aviso = '', intento = 0;
+  let nivel = -100, hablando = false, ultimaVoz = 0, fuerteDesde = 0, reposo = 0, ultimaSenal = 0;
+
+  async function abrir(id) {
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    if (id) audio.deviceId = { exact: id };
+    return navigator.mediaDevices.getUserMedia({ audio });
+  }
+
+  async function activarMicro(id) {
+    const turno = ++intento;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('esta ventana no permite usarlo');
+      let nuevoFlujo = await abrir(id);
+      const micros = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+      // recuperar el micro elegido la última vez (por nombre)
+      const guardado = micros.find(d => d.label === leer('micro', ''));
+      if (!id && guardado && nuevoFlujo.getAudioTracks()[0].label !== guardado.label) {
+        nuevoFlujo.getTracks().forEach(p => p.stop());
+        nuevoFlujo = await abrir(guardado.deviceId);
+      }
+      if (turno !== intento) return nuevoFlujo.getTracks().forEach(p => p.stop());
+
+      flujo?.getTracks().forEach(p => p.stop());
+      ctx?.close();
+      flujo = nuevoFlujo;
+      ctx = new AudioContext();
+      // solo la banda de la voz: fuera zumbidos graves y siseos agudos
+      const graves = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 120 });
+      const agudos = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 4000 });
+      analizador = new AnalyserNode(ctx, { fftSize: 1024 });
+      ctx.createMediaStreamSource(flujo).connect(graves).connect(agudos).connect(analizador);
+      datos = new Float32Array(analizador.fftSize);
+      ctx.resume();
+
+      const actual = flujo.getAudioTracks()[0].label;
+      $('micro').replaceChildren(...micros.map((d, i) =>
+        new Option(d.label || `Micro ${i + 1}`, d.deviceId, false, d.label === actual)));
+      ultimaSenal = performance.now();
+      aviso = '';
+      $('activar').hidden = true;
+    } catch (e) {
+      aviso = 'Sin micro: ' + e.message;
+      $('activar').hidden = false;
+    }
+  }
+  addEventListener('pointerdown', () => ctx?.resume());
+
+  // calibrar: 3 s de silencio y 4 s hablando normal
+  const esperar = ms => new Promise(r => setTimeout(r, ms));
+  const medir = async ms => { const m = (recogiendo = []); await esperar(ms); recogiendo = null; return m; };
+  const percentil = (lista, p) => [...lista].sort((a, b) => a - b)[Math.floor((lista.length - 1) * p)] ?? -100;
+
+  async function calibrar() {
+    if (!analizador || calibrando) return;
+    calibrando = 'Calibrando: quédate en silencio…';
+    const silencio = await medir(3000);
+    calibrando = 'Ahora habla normal hasta que avise…';
+    const voz = await medir(4000);
+    const ruido = percentil(silencio, .9), habla = percentil(voz, .75);
+    calibrando = '';
+    if (habla - ruido < 8) {
+      aviso = 'Casi no distingo tu voz del ruido: prueba otro micro';
+    } else {
+      ponerUmbral(Math.round(ruido + (habla - ruido) * .4));
+      ponerGrito(Math.round(Math.min(-3, percentil(voz, .95) + 8)));
+      aviso = 'Calibrado';
+    }
+    setTimeout(() => (aviso = ''), 4000);
+  }
+
+  // --- qué se oye, además de la voz ---
+  const activo = {};
+  for (const r of ['grito', 'palmada', 'monologo', 'sueno']) {
+    const casilla = $('r-' + r);
+    casilla.checked = activo[r] = leer('r-' + r, true);
+    casilla.onchange = () => {
+      activo[r] = casilla.checked;
+      guardar('r-' + r, casilla.checked);
+      n.toggleAttribute('data-sin-sueno', !activo.sueno);
+    };
+  }
+  n.toggleAttribute('data-sin-sueno', !activo.sueno);
+  const anotar = que => { $('ultimo').textContent = 'Última reacción: ' + que; };
+
+  let golpe = null, anteriores = [];
+  let charlaDesde = 0, ultimaCharla = 0;
+
+  function detectar(t, db) {
+    // palmada: sube de golpe y se apaga enseguida
+    if (!golpe && anteriores.length && db - Math.min(...anteriores) > 20 && db > grito - 10)
+      golpe = { t, pico: db, cola: -100 };
+    if (golpe) {
+      if (t - golpe.t < 60) golpe.pico = Math.max(golpe.pico, db);
+      else golpe.cola = Math.max(golpe.cola, db);
+      if (t - golpe.t > 200) {
+        if (activo.palmada && golpe.cola < golpe.pico - 18) { n.api.saltar(); n.api.feliz(900); anotar('palmada'); }
+        golpe = null;
+      }
+    }
+    anteriores = [...anteriores.slice(-4), db];
+
+    // grito: fuerte y sostenido
+    if (activo.grito && nivel > grito) {
+      fuerteDesde ||= t;
+      if (t - fuerteDesde > 200 && t > reposo) { n.api.susto(900); reposo = t + 1200; anotar('grito'); }
+    } else fuerteDesde = 0;
+
+    // hablar mucho rato sin parar (se perdonan pausas de hasta 1,2 s)
+    if (hablando) { charlaDesde ||= t; ultimaCharla = t; }
+    else if (t - ultimaCharla > 1200) charlaDesde = 0;
+    if (activo.monologo && charlaDesde && t - charlaDesde > 12000) {
+      n.api.mareo(2500); charlaDesde = t; anotar('hablar mucho');
+    }
+  }
+
+  function escuchar(t) {
+    requestAnimationFrame(escuchar);
+    if (!analizador) { $('estado').textContent = aviso || 'Pidiendo el micro…'; return; }
+
+    analizador.getFloatTimeDomainData(datos);
+    let suma = 0;
+    for (const v of datos) suma += v * v;
+    const db = 20 * Math.log10(Math.sqrt(suma / datos.length) + 1e-7);
+    nivel = Math.max(db, nivel - 1.5);                 // sube al instante, baja suave
+    if (db > -90) ultimaSenal = t;
+    recogiendo?.push(db);
+
+    // histéresis y espera: la sacudida no se corta entre sílabas
+    if (nivel > umbral || (hablando && nivel > umbral - 6)) { hablando = true; ultimaVoz = t; }
+    else if (t - ultimaVoz > 180) hablando = false;
+
+    if (!calibrando) detectar(t, db);
+    n.voz = hablando && !calibrando ? Math.max(.25, Math.min(1, .25 + (nivel - umbral) / 20)) : 0;
+    if (n.voz) {
+      // si estaba durmiendo, se despierta de un salto
+      if (n.hasAttribute('data-cama') && !n.dataset.actividad) n.api.saltar();
+      n.api.despertar();
+    }
+
+    $('barra').style.width = pct(nivel) + '%';
+    $('estado').textContent = calibrando || aviso
+      || (ctx.state !== 'running' ? 'Haz clic aquí para activar el audio'
+        : t - ultimaSenal > 3000 ? 'No llega sonido: elige otro micro'
+        : `${hablando ? 'Voz detectada' : 'Silencio'} (${Math.round(Math.max(-100, nivel))} dB)`);
+  }
+
+  // --- panel de ajustes ---
+  const pct = db => Math.max(0, Math.min(100, ((db + 70) / 70) * 100));
+  function ponerUmbral(v) { umbral = Math.max(-70, Math.min(-15, v)); $('umbral').value = umbral; guardar('voz-db', umbral); $('marca-voz').style.left = pct(umbral) + '%'; }
+  function ponerGrito(v) { grito = Math.max(-35, Math.min(0, v)); $('grito').value = grito; guardar('grito-db', grito); $('marca-grito').style.left = pct(grito) + '%'; }
+  $('umbral').oninput = e => ponerUmbral(Number(e.target.value));
+  $('grito').oninput = e => ponerGrito(Number(e.target.value));
+  ponerUmbral(Number(umbral));
+  ponerGrito(Number(grito));
+  $('micro').onchange = e => { guardar('micro', e.target.selectedOptions[0].text); activarMicro(e.target.value); };
+  $('activar').onclick = () => activarMicro();
+  $('calibrar').onclick = calibrar;
+  $('panel').hidden = !!window.obsstudio;                  // en OBS empieza oculto (tecla H)
+  document.body.classList.toggle('verde', leer('verde', false));
+
+  activarMicro();
+  requestAnimationFrame(escuchar);
+})();
+</script>
+</body>
+</html>
