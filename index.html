@@ -75,12 +75,23 @@ nugget-mascota[data-cama] .cuerpo { cursor: pointer; }
 .somier { fill: #6f4526; }
 @media (prefers-reduced-motion: reduce) { .cama { transition: none; } }
 
+/* --- martillazo (bonk) --- */
+.martillo, .impacto, .estrellas, .chichon { opacity: 0; pointer-events: none; }
+.impacto path { fill: #fff; stroke: #f5b041; stroke-width: 3; stroke-linejoin: round; }
+.estrellas path { fill: #ffd93d; stroke: #b9770e; stroke-width: 1.5; stroke-linejoin: round; }
+.estela { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0; }
+.chichon path { fill: var(--color); stroke: #b86f0e; stroke-width: 2; stroke-linecap: round; }
+.chichon ellipse { fill: #fff; opacity: .45; }
+.martillo-mango { fill: #b87a3d; stroke: #73481e; stroke-width: 2; }
+.martillo-cabeza { fill: #d9483b; stroke: #7a2119; stroke-width: 2.2; }
+.martillo-tapa { fill: #f5b041; }
+
 /* --- versión OBS --- */
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
 body { display: grid; place-items: center; }
 body.verde { background: #00ff00; }
 body.verde .sombra { display: none; }
-nugget-mascota { --ancho: 62vmin; pointer-events: none; }
+nugget-mascota { --ancho: 52vmin; top: 12vmin; pointer-events: none; }
 #panel { position: fixed; top: 8px; left: 8px; padding: 10px 12px; border-radius: 10px; background: #fffffff2; color: #222;
          font: 12px/1.7 system-ui, sans-serif; box-shadow: 0 2px 10px #0003; }
 #panel[hidden] { display: none; }
@@ -122,6 +133,7 @@ nugget-mascota { --ancho: 62vmin; pointer-events: none; }
           <path d="M74.5 47Q74.5 54 81.5 54Q74.5 54 74.5 61Q74.5 54 67.5 54Q74.5 54 74.5 47Z"/>
         </g>
       </g>
+      <g class="chichon"><path d="M29 8 C30 -9 52 -9 54 8"/><ellipse cx="37" cy="0" rx="4" ry="2.5"/></g>
       <g class="cascos">
         <path class="diadema" d="M11 52 C6 -17 117 -17 112 53"/>
         <rect x="1" y="41" width="19" height="35" rx="9"/><rect x="103" y="42" width="19" height="35" rx="9"/>
@@ -151,6 +163,17 @@ nugget-mascota { --ancho: 62vmin; pointer-events: none; }
       <g transform="translate(120 16)"><g class="nota"><ellipse cx="4.5" cy="13" rx="5" ry="3.8"/><path d="M8.5 13 V0 L15 4"/></g></g>
       <g transform="translate(124 62)"><g class="nota"><ellipse cx="4.5" cy="13" rx="5" ry="3.8"/><path d="M8.5 13 V0 L15 4"/></g></g>
     </g>
+    <g class="impacto"><path d="M0 -24L6 -10L22 -16L14 -3L30 3L13 7L18 19L5 11L0 22L-6 11L-19 18L-13 6L-30 2L-14 -4L-22 -17L-6 -10Z"/></g>
+    <path class="estela" d="M30 -34 Q22 -12 36 6 M42 -28 Q36 -14 44 -2"/>
+    <g class="martillo">
+      <rect class="martillo-mango" x="68" y="0" width="54" height="9" rx="4.5"/>
+      <g class="martillo-mazo">
+        <rect class="martillo-cabeza" x="45" y="-17" width="29" height="41" rx="7"/>
+        <rect class="martillo-tapa" x="42" y="-18" width="35" height="8" rx="4"/>
+        <rect class="martillo-tapa" x="42" y="17" width="35" height="8" rx="4"/>
+      </g>
+    </g>
+    <g class="estrellas"><path d="M0 -7L2 -2.4L7 -2.2L3.2 1.2L4.4 6L0 3.3L-4.4 6L-3.2 1.2L-7 -2.2L-2 -2.4Z"/><path d="M0 -7L2 -2.4L7 -2.2L3.2 1.2L4.4 6L0 3.3L-4.4 6L-3.2 1.2L-7 -2.2L-2 -2.4Z"/><path d="M0 -7L2 -2.4L7 -2.2L3.2 1.2L4.4 6L0 3.3L-4.4 6L-3.2 1.2L-7 -2.2L-2 -2.4Z"/></g>
     <g class="migas"><circle/><circle/><circle/><circle/><circle/><circle/><circle/><circle/><circle/><circle/><circle/><circle/></g>
     <g class="zzz"><text x="108" y="24">z</text><text x="108" y="24">z</text><text x="108" y="24">z</text></g>
   </svg>
@@ -169,14 +192,16 @@ nugget-mascota { --ancho: 62vmin; pointer-events: none; }
     <label><input type="checkbox" id="r-sueno"> 1 min callado: cama</label>
   </div>
   <div id="ultimo">Última reacción: ninguna</div>
-  <div>1 normal · 2 feliz · 3 triste · 4 mareado · 5 sorpresa<br>6 música · 7 anime · 8 cama · J salto<br>G fondo verde · H ocultar este panel</div>
+  <div>1 normal · 2 feliz · 3 triste · 4 mareado · 5 sorpresa<br>6 música · 7 anime · 8 cama · J salto · B bonk<br>G fondo verde · H ocultar este panel</div>
 </div>
 <script>
 class NuggetMascota extends HTMLElement {
   connectedCallback() {
     const raiz = this;
     const uno = s => raiz.querySelector(s);
-    const cuerpo = uno('.cuerpo'), cara = uno('.cara'), sombra = uno('.sombra'), manta = uno('.manta');
+    const cuerpo = uno('.cuerpo'), cara = uno('.cara'), sombra = uno('.sombra'), manta = uno('.manta'), martillo = uno('.martillo');
+    const mazo = uno('.martillo-mazo'), impacto = uno('.impacto'), estela = uno('.estela'), chichon = uno('.chichon');
+    const estrellas = uno('.estrellas'), lienzo = uno('svg');
     const ojos = raiz.querySelectorAll('.ojo');
     const calma = false;
     this.fin = new AbortController();
@@ -196,7 +221,7 @@ class NuggetMascota extends HTMLElement {
     const talla = muelle(.1, .72);   // en la cama se encoge para caber
     talla.x = talla.meta = 1;
     let agarre = null, antesActividad = '', sustoHasta = 0, fuerza = 0;
-    let reloj = 0, ultimo = 0, salto = -1, parpadeo = -1, proximo = 2000;
+    let reloj = 0, ultimo = 0, salto = -1, bonk = -1, bonkGolpe = false, parpadeo = -1, proximo = 2000;
     let mareoHasta = 0, felizHasta = 0, encima = false, fuera = false;
     let gesto = 3500, vistazoHasta = 0, clics = [], scrollAntes = scrollY;
 
@@ -257,6 +282,67 @@ class NuggetMascota extends HTMLElement {
       }
     };
 
+    // --- martillazo: aparece, coge impulso, golpea, rebota y se va ---
+    const GOLPE = 520;   // ms hasta el impacto
+    const tramo = (t, a, b) => limitar((t - a) / (b - a), 0, 1);
+    const pop = p => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2;   // se pasa un poco y vuelve
+    const ver = (el, op, transform) => {
+      el.style.opacity = op.toFixed(2);
+      if (transform) el.setAttribute('transform', transform);
+    };
+    const dibujarBonk = (t, cabeza) => {
+      if (t < 0 || t > 2500) {
+        if (t > 2500) bonk = -1;
+        [martillo, impacto, estela, chichon, estrellas].forEach(el => ver(el, 0));
+        lienzo.style.transform = '';
+        return;
+      }
+      const d = t - GOLPE;   // ms desde el impacto
+
+      // ángulo del mazo: 0 es tocando la cabeza
+      let ang, op = 1, y = cabeza - 25, aparece = 1;
+      if (t < 390) {                                   // aparece y coge impulso, despacio
+        const p = tramo(t, 0, 330);
+        ang = 12 + 30 * (1 - (1 - p) ** 3) + (t > 330 ? Math.sin(t / 12) * 1.5 : 0);
+        aparece = pop(tramo(t, 0, 220));
+        op = tramo(t, 0, 100);
+        y = -6;
+      } else if (d < 0) {                              // caída, cada vez más rápida
+        const p = tramo(t, 390, GOLPE) ** 3;
+        ang = 42 * (1 - p);
+        y = -6 + (y + 6) * p;
+      } else if (d < 90) ang = 0;                      // pegado a la cabeza
+      else {                                           // rebota y sale volando
+        const p = tramo(d, 90, 520);
+        ang = 48 * Math.sin(p * Math.PI * .65);
+        y += (-6 - y) * p;
+        op = 1 - tramo(d, 330, 520);
+      }
+      ver(martillo, op, `translate(0 ${y}) rotate(${ang} 118 4.5) translate(60 4) scale(${aparece}) translate(-60 -4)`);
+      const chafa = d >= 0 && d < 220 ? .28 * Math.cos((d / 220) * Math.PI * 1.5) * (1 - d / 220) : 0;
+      mazo.setAttribute('transform', `translate(60 24) scale(${1 + chafa} ${1 - chafa}) translate(-60 -24)`);
+      estela.style.opacity = t > 440 && d < 60 ? '.9' : '0';
+
+      // destello y sacudida de toda la imagen
+      ver(impacto, d >= 0 ? 1 - tramo(d, 90, 260) : 0,
+        `translate(60 ${cabeza}) scale(${.5 + tramo(d, 0, 200)})`);
+      const temblor = d >= 0 && d < 300 ? (1 - d / 300) * 3.5 : 0;
+      lienzo.style.transform = temblor ? `translate(${Math.sin(d / 14) * temblor * .5}%, ${Math.cos(d / 19) * temblor}%)` : '';
+
+      // chichón que brota, late y se desinfla
+      const bulto = d < 180 ? 0 : pop(tramo(d, 180, 450)) * (1 - tramo(d, 1600, 1980)) * (1 + .06 * Math.sin(d / 70));
+      ver(chichon, bulto > .02 ? 1 : 0, `translate(41 9) scale(${Math.max(0, bulto)}) translate(-41 -9)`);
+
+      // estrellitas dando vueltas
+      ver(estrellas, d < 100 ? 0 : 1 - tramo(d, 1650, 1980));
+      [...estrellas.children].forEach((el, i) => {
+        const a = d / 190 + (i * Math.PI * 2) / 3;
+        const fondo = Math.sin(a);   // las de delante se ven más grandes
+        el.setAttribute('transform',
+          `translate(${60 + Math.cos(a) * 40} ${cabeza - 6 + fondo * 9}) scale(${1 + fondo * .3}) rotate(${d / 4})`);
+      });
+    };
+
     // --- dibujo ---
     const pintar = () => {
       // al cambiar de actividad se despierta y da un respingo
@@ -278,6 +364,18 @@ class NuggetMascota extends HTMLElement {
           extra = -.12 * Math.abs(1 - 2 * a);
         } else { salto = -1; gelatina.x = .2; gelatina.v = 0; soltarMigas(4, 60, 104); }
       }
+
+      // martillazo (bonk): el golpe en sí; el dibujo va más abajo
+      const tb = bonk >= 0 ? reloj - bonk : -1;
+      if (tb >= GOLPE && !bonkGolpe) {
+        bonkGolpe = true;
+        salto = -1;
+        mareoHasta = reloj + 2000;
+        soltarMigas(12, 60, 40);
+      }
+      // pausa de impacto: se queda chafado un instante y luego rebota
+      if (bonkGolpe && tb >= 0 && tb < GOLPE + 90) { gelatina.x = .34; gelatina.v = 0; }
+
       // la voz lo sacude (y un grito, mucho más)
       fuerza = fuerza * .5 + (raiz.voz || 0) * .5;
       const agitar = dormido ? 0 : reloj < sustoHasta ? 1.8 : fuerza > .03 ? .5 + fuerza * .5 : 0;
@@ -300,6 +398,8 @@ class NuggetMascota extends HTMLElement {
       cara.setAttribute('transform', dormido ? 'translate(0 0)'
         : `translate(${mirarTele ? 0 : mx.x} ${(mirarTele ? 2 : my.x) + sube.x})`);
       manta.setAttribute('transform', `translate(0 ${-respiro * 45})`);   // sube y baja al respirar
+
+      dibujarBonk(tb, 108 + alto - 98 * (1 - s) * talla.x);
 
       // la sombra se queda en el suelo y encoge con la altura
       const altura = Math.max(0, -(alto + ty.x * .5));
@@ -342,6 +442,7 @@ class NuggetMascota extends HTMLElement {
       susto: ms => { sustoHasta = reloj + ms; gelatina.v += .05; soltarMigas(5, 60, 60); despertar(); },
       feliz: ms => { felizHasta = reloj + ms; despertar(); },
       mareo: ms => { mareoHasta = reloj + ms; gelatina.v += .08; despertar(); },
+      bonk: () => { bonk = reloj; bonkGolpe = false; despertar(); },
     };
 
     // entrada: aparece con un rebote
@@ -394,6 +495,7 @@ if (!customElements.get('nugget-mascota')) customElements.define('nugget-mascota
       poner(n.dataset.gesto === nombre || n.dataset.actividad === nombre ? 'normal' : nombre);
     }
     if (k === 'j') n.api.saltar();
+    if (k === 'b') { n.api.bonk(); anotar('bonk'); }
     if (k === 'g') { document.body.classList.toggle('verde'); guardar('verde', document.body.classList.contains('verde')); }
     if (k === 'h') $('panel').hidden = !$('panel').hidden;
   });
@@ -573,6 +675,39 @@ if (!customElements.get('nugget-mascota')) customElements.define('nugget-mascota
 
   activarMicro();
   requestAnimationFrame(escuchar);
+
+  // --- conexión con Streamer.bot (WebSocket local) ---
+  const wsUrl = new URLSearchParams(location.search).get('ws') || 'ws://127.0.0.1:8080/';
+  function conectarBot() {
+    let ws;
+    try { ws = new WebSocket(wsUrl); } catch { setTimeout(conectarBot, 3000); return; }
+    ws.onopen = () => {
+      ws.send(JSON.stringify({
+        request: 'Subscribe',
+        id: 'nugget-bonk',
+        events: { Twitch: ['RewardRedemption'], General: ['Custom'] }
+      }));
+    };
+    ws.onmessage = e => {
+      if (e.data === 'bonk') { n.api.bonk(); anotar('bonk'); return; }
+      let msg;
+      try { msg = JSON.parse(e.data); } catch { return; }
+      const ev = msg.event;
+      const d = msg.data || {};
+      const esCanjeBonk = ev?.source === 'Twitch' && ev?.type === 'RewardRedemption'
+        && (d.reward?.title || d.title || '').toLowerCase().includes('bonk');
+      const esCustomBonk = (ev?.source === 'General' && ev?.type === 'Custom' && (d.evento === 'bonk' || d.action === 'bonk' || d.data === 'bonk'))
+        || msg.evento === 'bonk';
+      if (esCanjeBonk || esCustomBonk) {
+        n.api.bonk();
+        const quien = d.user_name || d.userName || d.user;
+        anotar(quien ? `bonk (${quien})` : 'bonk');
+      }
+    };
+    ws.onclose = () => setTimeout(conectarBot, 3000);
+    ws.onerror = () => ws.close();
+  }
+  conectarBot();
 })();
 </script>
 </body>
