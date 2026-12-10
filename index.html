@@ -99,6 +99,16 @@ nugget-mascota[data-cama] .cuerpo { cursor: pointer; }
 .mano-puno { fill: none; stroke: #e8ecff; stroke-width: 4; }
 .destellos path { fill: #fff; stroke: #f2c230; stroke-width: 1; }
 
+/* --- gorro de navidad (tecla N) --- */
+.gorro { pointer-events: none; }
+nugget-mascota:not([data-gorro]) .gorro { display: none; }
+nugget-mascota[data-gorro] .chichon { display: none; }
+.gorro-copa { fill: #d93a32; }
+.gorro-sombra { fill: #b32a25; }
+.gorro-brillo { fill: none; stroke: #ff9a90; stroke-width: 3; stroke-linecap: round; opacity: .7; }
+.gorro-borde, .gorro-pom { fill: #fff; }
+.gorro-borde-sombra, .gorro-pom-sombra { fill: #e6dfd3; }
+
 /* --- versión OBS --- */
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
 body { display: grid; place-items: center; }
@@ -151,6 +161,19 @@ nugget-mascota { --ancho: 52vmin; top: 12vmin; pointer-events: none; }
         <path class="diadema" d="M11 52 C6 -17 117 -17 112 53"/>
         <rect x="1" y="41" width="19" height="35" rx="9"/><rect x="103" y="42" width="19" height="35" rx="9"/>
         <rect class="almohadilla" x="15" y="47" width="6" height="23" rx="3"/><rect class="almohadilla" x="102" y="48" width="6" height="23" rx="3"/>
+      </g>
+      <g class="gorro">
+        <g class="gorro-mov" transform="rotate(3 60 8)">
+          <path class="gorro-copa" d="M28 8 C28 -14 48 -30 66 -32 C84 -34 100 -24 106 -6 C96 -8 90 -4 92 8 Z"/>
+          <path class="gorro-sombra" d="M64 8 C62 -10 70 -26 86 -28 C98 -22 104 -14 106 -6 C96 -8 90 -4 92 8 Z"/>
+          <path class="gorro-brillo" d="M36 -3 C40 -15 50 -23 60 -26"/>
+          <g class="gorro-pom-g">
+            <circle class="gorro-pom-sombra" cx="109" cy="1.5" r="9.5"/>
+            <circle class="gorro-pom" cx="108" cy="0" r="9"/>
+          </g>
+          <rect class="gorro-borde-sombra" x="22" y="3" width="76" height="15" rx="7.5"/>
+          <rect class="gorro-borde" x="22" y="-1" width="76" height="15" rx="7.5"/>
+        </g>
       </g>
     </g>
     <g class="cama">
@@ -219,7 +242,7 @@ nugget-mascota { --ancho: 52vmin; top: 12vmin; pointer-events: none; }
     <label><input type="checkbox" id="r-sueno"> 1 min callado: cama</label>
   </div>
   <div id="ultimo">Última reacción: ninguna</div>
-  <div>1 normal · 2 feliz · 3 triste · 4 mareado · 5 sorpresa<br>6 música · 7 anime · 8 cama · J salto · B bonk<br>C caricia · K color<br>G fondo verde · H ocultar este panel</div>
+  <div>1 normal · 2 feliz · 3 triste · 4 mareado · 5 sorpresa<br>6 música · 7 anime · 8 cama · J salto · B bonk<br>C caricia · K color · N gorro<br>G fondo verde · H ocultar este panel</div>
 </div>
 <script>
 class NuggetMascota extends HTMLElement {
@@ -230,6 +253,7 @@ class NuggetMascota extends HTMLElement {
     const mazo = uno('.martillo-mazo'), impacto = uno('.impacto'), estela = uno('.estela'), chichon = uno('.chichon');
     const estrellas = uno('.estrellas'), lienzo = uno('svg');
     const mano = uno('.mano'), destellos = uno('.destellos');
+    const gorroEl = uno('.gorro-mov'), gorroPom = uno('.gorro-pom-g');
     // si existe mano.gif (o mano.png), sustituye a la mano dibujada
     const cargarMano = (src, fallback) => {
       const foto = new Image();
@@ -269,6 +293,9 @@ class NuggetMascota extends HTMLElement {
     const sube = muelle(.1, .75);   // la cara sube para asomar sobre la tele
     const talla = muelle(.1, .72);   // en la cama se encoge para caber
     talla.x = talla.meta = 1;
+    // gorro: el pompón cuelga como un péndulo; al golpearlo el gorro salta y vuelve a caer
+    const pom = muelle(.12, .84), saltoGorro = muelle(.1, .78), giroGorro = muelle(.12, .8);
+    let pomFuerza = 0, antesAlto = 0, antesS = 0, antesLado = 0;
     let agarre = null, antesActividad = '', sustoHasta = 0, fuerza = 0;
     let reloj = 0, ultimo = 0, salto = -1, bonk = -1, bonkGolpe = false, parpadeo = -1, proximo = 2000;
     let mareoHasta = 0, felizHasta = 0, encima = false, fuera = false;
@@ -325,6 +352,8 @@ class NuggetMascota extends HTMLElement {
       talla.meta = raiz.hasAttribute('data-cama') ? .78 : 1;
       gelatina.meta = reloj < planoHasta ? .42 : 0;   // tortita tras un combo
       gelatina.paso(); mx.paso(); my.paso(); sube.paso(); talla.paso();
+      pom.v += pomFuerza; pomFuerza = 0;
+      pom.paso(); saltoGorro.paso(); giroGorro.paso();
       for (const m of migas) {
         if (m.vida <= 0) continue;
         m.vy += .25; m.x += m.vx; m.y += m.vy; m.vida -= .022;
@@ -452,6 +481,7 @@ class NuggetMascota extends HTMLElement {
         mareoHasta = reloj + (combo >= 3 ? 4500 : 2000);
         if (combo >= 3) planoHasta = reloj + 3500;
         soltarMigas(12, 60, 40);
+        saltoGorro.v = combo >= 3 ? -8 : -5; giroGorro.v = combo >= 3 ? 6 : 3.5; pom.v += 14;
       }
       // pausa de impacto: se queda chafado un instante y luego rebota
       if (bonkGolpe && tb >= 0 && tb < GOLPE + 90) { gelatina.x = .34; gelatina.v = 0; }
@@ -470,6 +500,9 @@ class NuggetMascota extends HTMLElement {
       const respiro = calma ? 0 : Math.sin(reloj / (dormido ? 900 : 500)) * (dormido ? .035 : .015);
       extra += .15 * palmada();
       const s = gelatina.x + extra + respiro;
+      // el pompón se queda atrás cuando el cuerpo se mueve
+      pomFuerza -= (alto - antesAlto) * 1.3 + (s - antesS) * 45 + (lado - antesLado) * 1.2;
+      antesAlto = alto; antesS = s; antesLado = lado;
       const inclina = calma || agarre || dormido || actividad === 'anime' ? 0
         : ritmo !== null ? Math.sin(ritmo) * 7 : mx.x * .6;
 
@@ -481,8 +514,12 @@ class NuggetMascota extends HTMLElement {
       manta.setAttribute('transform', `translate(0 ${-respiro * 45})`);   // sube y baja al respirar
 
       const cabeza = 108 + alto - 98 * (1 - s) * talla.x;
-      dibujarBonk(tb, cabeza);
-      dibujarExtras(cabeza);
+      gorroEl.setAttribute('transform', `translate(0 ${saltoGorro.x.toFixed(2)}) rotate(${(3 + giroGorro.x).toFixed(2)} 60 8)`);
+      gorroPom.setAttribute('transform', `rotate(${limitar(pom.x, -40, 40).toFixed(2)} 104 -7)`);
+      // con gorro, el martillo y la manita llegan a la punta del gorro
+      const copa = raiz.hasAttribute('data-gorro') ? 36 : 0;
+      dibujarBonk(tb, cabeza - copa);
+      dibujarExtras(cabeza - copa);
 
       // la sombra se queda en el suelo y encoge con la altura
       const altura = Math.max(0, -(alto + ty.x * .5));
@@ -533,6 +570,11 @@ class NuggetMascota extends HTMLElement {
         despertar();
       },
       caricia: () => { if (bonk >= 0) return; caricia = reloj; despertar(); },
+      gorro: on => {
+        raiz.toggleAttribute('data-gorro', on);
+        if (on) { saltoGorro.x = -45; saltoGorro.v = 0; giroGorro.v = 2; }   // cae sobre la cabeza
+        gelatina.v += .06; soltarMigas(on ? 3 : 0, 60, 30); despertar();
+      },
       skin: (nombre, ms = 45000) => {
         if (!(nombre in SKINS)) nombre = '';
         skin = nombre; skinHasta = reloj + ms; gelatina.v += .07; soltarMigas(6, 60, 60);
@@ -595,6 +637,7 @@ if (!customElements.get('nugget-mascota')) customElements.define('nugget-mascota
     if (k === 'j') n.api.saltar();
     if (k === 'b') { n.api.bonk(); anotar('bonk'); }
     if (k === 'c') n.api.caricia();
+    if (k === 'n') { const on = !n.hasAttribute('data-gorro'); n.api.gorro(on); guardar('gorro', on); anotar(on ? 'gorro puesto' : 'gorro quitado'); }
     if (k === 'k') {
       const lista = ['dorado', 'rosa', 'hecho', 'arcoiris', ''];
       n.api.skin(lista[turnoSkin++ % lista.length]);
@@ -775,6 +818,7 @@ if (!customElements.get('nugget-mascota')) customElements.define('nugget-mascota
   $('calibrar').onclick = calibrar;
   $('panel').hidden = !!window.obsstudio;                  // en OBS empieza oculto (tecla H)
   document.body.classList.toggle('verde', leer('verde', false));
+  n.toggleAttribute('data-gorro', leer('gorro', true));
 
   activarMicro();
   requestAnimationFrame(escuchar);
